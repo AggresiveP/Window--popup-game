@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro AI OS - 1998</title>
+  
+  <!-- Hämta 98.css för den äkta retro-looken -->
+  <link rel="stylesheet" href="https://unpkg.com/98.css">
+  
+  <style>
+    body {
+      background-color: #008080; /* Klassisk Windows-grönblå färg */
+      margin: 0;
+      height: 100vh;
+      overflow: hidden; 
+      font-family: 'Pixelated MS Sans Serif', Arial;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Ikoner på skrivbordet */
+    .desktop-icons {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: absolute;
+      z-index: 1;
+    }
+
+    .icon {
+      width: 70px;
+      text-align: center;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .icon img {
+      width: 32px;
+      height: 32px;
+      margin-bottom: 5px;
+      image-rendering: pixelated; 
+    }
+
+    .icon span {
+      background-color: transparent;
+      padding: 2px;
+      font-size: 12px;
+    }
+
+    .icon:hover span {
+      background-color: #000080; 
+    }
+
+    /* Generell stil för alla fönster */
+    .window {
+      position: absolute;
+      z-index: 10;
+      box-shadow: 5px 5px 10px rgba(0,0,0,0.5);
+    }
+
+    /* De jobbiga popup-fönstren */
+    .popup-error {
+      width: 250px;
+      z-index: 999;
+    }
+
+    /* Kommandotolken (MS-DOS) */
+    #cmd-window {
+      display: none;
+      width: 450px;
+      top: 150px;
+      left: 200px;
+    }
+
+    .cmd-body {
+      background-color: black !important;
+      color: #00ff00 !important; 
+      font-family: monospace;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+    }
+
+    .cmd-input-line {
+      display: flex;
+      align-items: center;
+    }
+
+    #cmd-input {
+      background: transparent;
+      border: none;
+      color: #00ff00;
+      font-family: monospace;
+      font-size: 14px;
+      outline: none;
+      flex-grow: 1;
+      margin-left: 5px;
+    }
+
+    /* Anteckningar (Notepad) */
+    #notepad-window {
+      display: none;
+      width: 300px;
+      top: 80px;
+      left: 400px;
+    }
+
+    /* Aktivitetsfältet längst ner */
+    .taskbar {
+      margin-top: auto;
+      height: 28px;
+      background: silver;
+      border-top: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      padding: 2px;
+      box-shadow: inset 1px 1px #dfdfdf, 1px 0 #000, 0 1px #000, 1px 1px #000;
+      z-index: 10000;
+    }
+
+    .start-button {
+      font-weight: bold;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 2px;
+    }
+    
+    /* Startskärmen som kräver ett klick */
+    #start-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 99999;
+      font-family: monospace;
+      font-size: 20px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Startskärm för att tillåta ljud i webbläsaren -->
+  <div id="start-overlay">
+    [ KLICKA HÄR FÖR ATT STARTA SYSTEMET ]
+  </div>
+
+  <!-- Dina lokala ljudfiler -->
+  <audio id="startup-sound" src="xp.mp3"></audio>
+  <audio id="popup-sound" src="popup.mp3"></audio>
+
+  <!-- Skrivbordsikoner -->
+  <div class="desktop-icons">
+    <div class="icon" open-target="notepad-window">
+      <img src="https://win98icons.alexmeub.com/icons/png/notepad-0.png" alt="Notepad">
+      <span>Anteckningar</span>
+    </div>
+    <div class="icon" open-target="cmd-window">
+      <img src="https://win98icons.alexmeub.com/icons/png/msdos-0.png" alt="CMD">
+      <span>MS-DOS Prompt</span>
+    </div>
+  </div>
+
+  <!-- NOTEPAD FÖNSTER -->
+  <div class="window" id="notepad-window">
+    <div class="title-bar drag-handle">
+      <div class="title-bar-text">viktigt.txt - Anteckningar</div>
+      <div class="title-bar-controls">
+        <button aria-label="Close" class="close-btn"></button>
+      </div>
+    </div>
+    <div class="window-body">
+      <textarea rows="4" style="width: 100%; resize: none; font-family: monospace;" readonly>OM SYSTEMET CRASHAR:
+Öppna MS-DOS Prompt och skriv exakt:
+shutdown popup.exe</textarea>
+    </div>
+  </div>
+
+  <!-- KOMMANDOTOLK FÖNSTER (CMD) -->
+  <div class="window" id="cmd-window">
+    <div class="title-bar drag-handle">
+      <div class="title-bar-text">MS-DOS Prompt</div>
+      <div class="title-bar-controls">
+        <button aria-label="Close" class="close-btn"></button>
+      </div>
+    </div>
+    <div class="window-body cmd-body" onclick="document.getElementById('cmd-input').focus()">
+      <div id="cmd-history">Microsoft(R) Windows 98<br>(C)Copyright Microsoft Corp 1981-1998.<br><br>C:\WINDOWS></div>
+      <div class="cmd-input-line">
+        <span>C:\WINDOWS></span>
+        <input type="text" id="cmd-input" autocomplete="off" autofocus>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aktivitetsfältet -->
+  <div class="taskbar">
+    <button class="start-button">
+      <img src="https://win98icons.alexmeub.com/icons/png/windows-0.png" width="16" height="16">
+      Start
+    </button>
+    <div style="flex-grow: 1;"></div>
+    <div class="status-bar-field" style="padding: 0 5px;">12:00 PM</div>
+  </div>
+
+  <script>
+    let gameActive = false;
+    let spamInterval = null;
+    const audioStartup = document.getElementById('startup-sound');
+    const audioPopup = document.getElementById('popup-sound');
+
+    // 1. Starta systemet och ta bort overlayen helt
+    document.getElementById('start-overlay').addEventListener('click', (e) => {
+      audioStartup.volume = 0.4; 
+      audioStartup.play().catch(p => {});
+      document.getElementById('start-overlay').remove(); 
+      gameActive = true;
+      
+      // Starta den jobbiga popup-loopen efter 3 sekunder
+      setTimeout(triggerFirstPopup, 3000);
+    });
+
+    // 2. Öppna och stänga programfönster via ikoner (Dubbelklick!)
+    document.querySelectorAll('.icon').forEach(icon => {
+      icon.addEventListener('dblclick', () => {
+        const targetId = icon.getAttribute('open-target');
+        const targetWin = document.getElementById(targetId);
+        targetWin.style.display = 'block';
+      });
+    });
+
+    document.querySelectorAll('.close-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.target.closest('.window').style.display = 'none';
+      });
+    });
+
+    // 3. Popup-logiken (Viruset!)
+    function triggerFirstPopup() {
+      if(!gameActive) return;
+      createPopup();
+      // Spammar ett nytt fönster var 5:e sekund
+      spamInterval = setInterval(createPopup, 500);
+    }
+
+    function createPopup() {
+      if(!gameActive) return;
+
+      audioPopup.currentTime = 0;
+      audioPopup.play().catch(p => {});
+
+      const popup = document.createElement('div');
+      popup.className = 'window popup-error';
+      
+      // Slumpa position på skärmen
+      const randomX = Math.floor(Math.random() * (window.innerWidth - 260));
+      const randomY = Math.floor(Math.random() * (window.innerHeight - 150));
+      popup.style.left = randomX + 'px';
+      popup.style.top = randomY + 'px';
+
+      popup.innerHTML = `
+        <div class="title-bar drag-handle">
+          <div class="title-bar-text">Genvägsfel</div>
+          <div class="title-bar-controls">
+            <button aria-label="Close" class="popup-close"></button>
+          </div>
+        </div>
+        <div class="window-body">
+          <p style="display:flex; align-items:center; gap:10px;">
+            <img src="https://win98icons.alexmeub.com/icons/png/msg_error-0.png" width="32">
+            popup.exe error.
+          </p>
+          <div class="field-row" style="justify-content: flex-end">
+            <button class="popup-close" style="width: 60px;">OK</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(popup);
+
+      // Aktivera flyttfunktionen även på den nya popupen
+      makeElementDraggable(popup);
+
+      // Om man stänger popupen skapas en ny direkt
+      popup.querySelectorAll('.popup-close').forEach(btn => {
+        btn.addEventListener('click', () => {
+          popup.remove(); 
+          createPopup();  
+        });
+      });
+    }
+
+    // 4. Kommandotolken (Stänga av viruset)
+    const cmdInput = document.getElementById('cmd-input');
+    const cmdHistory = document.getElementById('cmd-history');
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const command = cmdInput.value.trim();
+        cmdHistory.innerHTML += command + '<br>';
+        
+        if (command === 'shutdown popup.exe') {
+          clearInterval(spamInterval);
+          document.querySelectorAll('.popup-error').forEach(p => p.remove());
+          cmdHistory.innerHTML += '<span style="color:white;">Avinstallerar popup.exe... Klart! Systemet är säkert.</span><br><br>C:\\WINDOWS>';
+        } else if (command !== '') {
+          cmdHistory.innerHTML += 'Felaktigt kommando eller filnamn.<br><br>C:\\WINDOWS>';
+        }
+        
+        cmdInput.value = '';
+        const body = document.querySelector('.cmd-body');
+        body.scrollTop = body.scrollHeight;
+      }
+    });
+
+        // 5. Stabil drag-and-drop som sparar fönstrets läge korrekt
+    function makeElementDraggable(el) {
+      const handle = el.querySelector('.drag-handle');
+      if (!handle) return;
+
+      handle.style.cursor = 'move';
+
+      handle.addEventListener('mousedown', (e) => {
+        let shiftX = e.clientX - el.getBoundingClientRect().left;
+        let shiftY = e.clientY - el.getBoundingClientRect().top;
+
+        function moveAt(clientX, clientY) {
+          el.style.left = clientX - shiftX + 'px';
+          el.style.top = clientY - shiftY + 'px';
+        }
+
+        function onMouseMove(event) {
+          moveAt(event.clientX, event.clientY);
+        }
+
+        document.addEventListener('mousemove', onMouseMove);
+
+        document.addEventListener('mouseup', () => {
+          document.removeEventListener('mousemove', onMouseMove);
+        }, { once: true });
+      });
+
+      handle.ondragstart = function() {
+        return false;
+      };
+    }
+
+    // Aktivera flyttfunktionen från start på de dolda programmen
+    makeElementDraggable(document.getElementById('notepad-window'));
+    makeElementDraggable(document.getElementById('cmd-window'));
+  </script>
+</body>
+</html>
+
